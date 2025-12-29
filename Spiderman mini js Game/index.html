@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Spider-Man: Ultimate City Defense</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bebas+Neue&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- Start Screen -->
+  <div class="game-screen" id="startScreen">
+    <div class="game-title">SPIDER-MAN</div>
+    <div class="game-subtitle">Ultimate City Defense</div>
+    <button class="game-button" onclick="startGame()">START GAME</button>
+    <ul class="instructions-list">
+      <li>🎯 <strong>TAP</strong> anywhere to shoot - AUTO-AIM helps target!</li>
+      <li>🟢 <strong>GREEN CROSSHAIR</strong> = Perfect shot locked!</li>
+      <li>🕷️ <strong>MOVE</strong> your finger to control Spider-Man</li>
+      <li>💣 <strong>WEB BOMB</strong> - Destroys ALL enemies on screen!</li>
+      <li>⚡ Chain hits for COMBO multipliers</li>
+      <li>⭐ Collect power-ups for health, points & speed boost</li>
+      <li>👹 Red BOSS enemies are tougher - worth more points!</li>
+      <li>🌊 Survive endless waves & beat your high score!</li>
+    </ul>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div class="game-screen hidden" id="gameOverScreen">
+    <div class="game-title">GAME OVER</div>
+    <div class="final-score" id="finalScore">Score: 0</div>
+    <div style="color: var(--comic-yellow); font-size: clamp(1.2em, 4vw, 1.5em); margin: 10px 0; text-align: center;">
+      High Score: <span id="displayHighScore">0</span>
+    </div>
+    <button class="game-button" onclick="startGame()">TRY AGAIN</button>
+    <button class="game-button" onclick="location.reload()">MAIN MENU</button>
+  </div>
+
+  <!-- Game Container -->
+  <div class="game-container" id="gameContainer">
+    <!-- Targeting laser -->
+    <div class="laser-sight" id="laserSight"></div>
+    <div class="target-reticle" id="targetReticle">
+      <div class="target-dot"></div>
+    </div>
+
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-row">
+        <div class="hud-item">
+          SCORE: <span id="score">0</span>
+        </div>
+        <div class="hud-item">
+          WAVE: <span id="wave">1</span>
+        </div>
+        <div class="hud-item">
+          COMBO: <span id="combo">0</span>x
+        </div>
+      </div>
+      <div class="hud-row">
+        <div class="hud-item full-width">
+          <div style="margin-bottom: 4px;">HEALTH</div>
+          <div class="health-bar">
+            <div class="health-fill" id="healthFill" style="width: 100%"></div>
+            <div class="health-text" id="healthText">100</div>
+          </div>
+        </div>
+      </div>
+      <div class="hud-row">
+        <div class="hud-item full-width">
+          <div style="margin-bottom: 4px;">WEB BOMB</div>
+          <div class="ability-bar">
+            <div class="ability-fill" id="abilityFill" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile ability button -->
+    <button class="mobile-ability-btn" id="mobileAbilityBtn" ontouchstart="handleAbilityButton(event)">
+      💣
+      <span class="bomb-count" id="bombCount">0</span>
+    </button>
+
+    <!-- Buildings -->
+    <div class="buildings" id="buildings"></div>
+
+    <!-- Spider-Man -->
+    <div class="spiderman" id="spiderman">
+      <div class="spidey-body">
+        <div class="head">
+          <div class="eye eye-left"></div>
+          <div class="eye eye-right"></div>
+        </div>
+        <div class="torso">
+          <div class="spider-symbol">🕷</div>
+        </div>
+        <div class="arm arm-left"></div>
+        <div class="arm arm-right"></div>
+        <div class="leg leg-left"></div>
+        <div class="leg leg-right"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"> </script>
+</body>
+
+</html>

@@ -1,0 +1,943 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+:root {
+  --spidey-red: #e23636;
+  --spidey-blue: #2b3784;
+  --comic-yellow: #ffd700;
+  --villain-purple: #8b4789;
+  --villain-green: #3d8b47;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: fixed;
+}
+
+body {
+  font-family: "Bebas Neue", cursive;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  cursor: crosshair;
+}
+
+.game-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Enhanced targeting laser with auto-aim indicator */
+.laser-sight {
+  position: fixed;
+  width: 3px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 0, 0, 0.9),
+    rgba(255, 0, 0, 0.4)
+  );
+  pointer-events: none;
+  z-index: 95;
+  transform-origin: top center;
+  box-shadow: 0 0 15px rgba(255, 0, 0, 0.8);
+}
+
+.laser-sight.locked {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 255, 0, 0.9),
+    rgba(0, 255, 0, 0.4)
+  );
+  box-shadow: 0 0 20px rgba(0, 255, 0, 0.9);
+  animation: laserPulse 0.3s ease-in-out infinite;
+}
+
+@keyframes laserPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.target-reticle {
+  position: fixed;
+  width: 50px;
+  height: 50px;
+  border: 4px solid rgba(255, 0, 0, 0.8);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 96;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 20px rgba(255, 0, 0, 0.7);
+  transition: all 0.15s ease-out;
+}
+
+.target-reticle.locked {
+  border-color: rgba(0, 255, 0, 0.9);
+  box-shadow: 0 0 30px rgba(0, 255, 0, 0.9);
+  width: 60px;
+  height: 60px;
+  animation: reticlePulse 0.3s ease-in-out infinite;
+}
+
+@keyframes reticlePulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+.target-reticle::before,
+.target-reticle::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 0, 0, 0.8);
+}
+
+.target-reticle.locked::before,
+.target-reticle.locked::after {
+  background: rgba(0, 255, 0, 0.9);
+}
+
+.target-reticle::before {
+  width: 3px;
+  height: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.target-reticle::after {
+  width: 100%;
+  height: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.target-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #ff0000;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px #ff0000;
+  animation: targetPulse 1s ease-in-out infinite;
+}
+
+.target-reticle.locked .target-dot {
+  background: #00ff00;
+  box-shadow: 0 0 15px #00ff00;
+}
+
+@keyframes targetPulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.5);
+  }
+}
+
+/* Lock-on indicator on enemies */
+.enemy.locked::after {
+  content: "🎯";
+  position: absolute;
+  top: -25px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 20px;
+  animation: lockIndicator 0.3s ease-in-out infinite;
+}
+
+@keyframes lockIndicator {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) scale(1.2);
+  }
+}
+
+/* HUD - Mobile Optimized */
+.hud {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  z-index: 500;
+  font-family: "Bangers", cursive;
+}
+
+.hud-row {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.hud-item {
+  background: rgba(0, 0, 0, 0.9);
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 2px solid var(--spidey-red);
+  box-shadow: 0 0 15px rgba(226, 54, 54, 0.5);
+  font-size: clamp(0.9em, 3vw, 1.2em);
+  color: var(--comic-yellow);
+  text-shadow: 1px 1px 0 #000;
+  flex: 1;
+  min-width: 0;
+}
+
+.hud-item.full-width {
+  width: 100%;
+}
+
+.health-bar {
+  width: 100%;
+  height: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 2px solid #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 4px;
+}
+
+.health-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff0000, #ff6b6b);
+  transition: width 0.3s ease;
+  box-shadow: 0 0 10px rgba(255, 0, 0, 0.8);
+}
+
+.health-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  font-weight: bold;
+  text-shadow: 1px 1px 2px #000;
+  font-size: 0.85em;
+}
+
+/* Special ability bar */
+.ability-bar {
+  width: 100%;
+  height: 16px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 2px solid var(--comic-yellow);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 4px;
+}
+
+.ability-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--comic-yellow), #ffed4e);
+  transition: width 0.2s ease;
+  box-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+}
+
+.ability-ready {
+  animation: abilityGlow 1s ease-in-out infinite;
+}
+
+@keyframes abilityGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(255, 215, 0, 1);
+  }
+}
+
+/* Mobile touch button for special ability */
+.mobile-ability-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 70px;
+  height: 70px;
+  background: linear-gradient(135deg, var(--comic-yellow), #ffed4e);
+  border: 4px solid #000;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2em;
+  z-index: 600;
+  box-shadow: 0 4px 0 #000, 0 8px 20px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  user-select: none;
+  opacity: 0.5;
+  transition: all 0.2s;
+}
+
+.mobile-ability-btn.ready {
+  opacity: 1;
+  animation: btnPulse 1s ease-in-out infinite;
+}
+
+.mobile-ability-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 0px 0 #000, 0 4px 15px rgba(0, 0, 0, 0.5);
+}
+
+@keyframes btnPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.mobile-ability-btn .bomb-count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #ff0000;
+  color: #fff;
+  font-size: 0.5em;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #000;
+  font-weight: bold;
+}
+
+/* City skyline - Mobile optimized */
+.buildings {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: clamp(150px, 25vh, 250px);
+  display: flex;
+  align-items: flex-end;
+  z-index: 2;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+.building {
+  background: linear-gradient(180deg, #1a1a2e 0%, #0a0a15 100%);
+  border: 2px solid rgba(226, 54, 54, 0.3);
+  position: relative;
+  box-shadow: 0 -10px 50px rgba(226, 54, 54, 0.2);
+}
+
+.building::before {
+  content: "";
+  position: absolute;
+  top: 10%;
+  left: 20%;
+  width: 60%;
+  height: 80%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 15px,
+    rgba(255, 215, 0, 0.1) 15px,
+    rgba(255, 215, 0, 0.1) 17px
+  );
+}
+
+/* Spider-Man - Mobile optimized size */
+.spiderman {
+  position: fixed;
+  width: clamp(50px, 10vw, 70px);
+  height: clamp(75px, 15vw, 105px);
+  z-index: 100;
+  transition: transform 0.15s ease-out;
+}
+
+.spiderman.shooting {
+  animation: shootRecoil 0.2s ease-out;
+}
+
+@keyframes shootRecoil {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.spidey-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.head {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50%;
+  height: 38%;
+  background: var(--spidey-red);
+  border-radius: 50% 50% 45% 45%;
+  border: 3px solid #000;
+}
+
+.eye {
+  position: absolute;
+  top: 35%;
+  width: 40%;
+  height: 28%;
+  background: #fff;
+  border: 2px solid #000;
+  clip-path: polygon(0% 50%, 30% 0%, 100% 0%, 70% 100%, 0% 100%);
+}
+
+.eye-left {
+  left: 14%;
+}
+.eye-right {
+  right: 14%;
+  transform: scaleX(-1);
+}
+
+.torso {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 57%;
+  height: 33%;
+  background: var(--spidey-red);
+  border-radius: 40% 40% 50% 50%;
+  border: 3px solid #000;
+}
+
+.spider-symbol {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(14px, 3vw, 18px);
+}
+
+.arm {
+  position: absolute;
+  top: 38%;
+  width: 16%;
+  height: 30%;
+  background: var(--spidey-red);
+  border: 2px solid #000;
+  border-radius: 6px;
+  transform-origin: top center;
+}
+
+.arm-left {
+  left: 10%;
+  transform: rotate(-45deg);
+}
+.arm-right {
+  right: 10%;
+  transform: rotate(45deg);
+}
+
+.leg {
+  position: absolute;
+  top: 65%;
+  width: 19%;
+  height: 38%;
+  background: var(--spidey-blue);
+  border: 2px solid #000;
+  border-radius: 6px;
+}
+
+.leg-left {
+  left: 26%;
+}
+.leg-right {
+  right: 26%;
+}
+
+/* Enemies - Mobile optimized with bigger hit areas */
+.enemy {
+  position: fixed;
+  width: clamp(50px, 10vw, 65px);
+  height: clamp(50px, 10vw, 65px);
+  z-index: 90;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+.enemy:active {
+  transform: scale(1.15);
+  filter: brightness(1.2);
+}
+
+.enemy.hit {
+  animation: enemyHit 0.2s ease-out;
+}
+
+@keyframes enemyHit {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.8) rotate(10deg);
+  }
+}
+
+.villain-body {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.villain-head {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 58%;
+  height: 58%;
+  background: var(--villain-purple);
+  border-radius: 50%;
+  border: 3px solid #000;
+}
+
+.villain-eyes {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.villain-eye {
+  width: 22%;
+  height: 22%;
+  background: #ff0000;
+  border-radius: 50%;
+  border: 1px solid #000;
+  animation: eyeGlow 1s ease-in-out infinite;
+}
+
+@keyframes eyeGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 5px #ff0000;
+  }
+  50% {
+    box-shadow: 0 0 15px #ff0000;
+  }
+}
+
+.villain-body-torso {
+  position: absolute;
+  top: 64%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 51%;
+  height: 40%;
+  background: var(--villain-green);
+  border-radius: 30%;
+  border: 3px solid #000;
+}
+
+.goblin .villain-head {
+  background: #5c8a3d;
+}
+
+.boss {
+  width: clamp(70px, 14vw, 90px) !important;
+  height: clamp(70px, 14vw, 90px) !important;
+  filter: drop-shadow(0 0 15px rgba(226, 54, 54, 0.8));
+}
+
+.boss .villain-head {
+  width: 63%;
+  height: 63%;
+  background: #8b1f1f;
+}
+
+.boss .villain-body-torso {
+  width: 50%;
+  height: 38%;
+}
+
+/* Web projectile - FASTER and LARGER */
+.web-shot {
+  position: fixed;
+  width: clamp(30px, 6vw, 40px);
+  height: clamp(30px, 6vw, 40px);
+  z-index: 95;
+  pointer-events: none;
+}
+
+.web-blob {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, #fff, rgba(255, 255, 255, 0.4));
+  border-radius: 50%;
+  box-shadow: 0 0 25px rgba(255, 255, 255, 1);
+  animation: webSpin 0.4s linear infinite;
+}
+
+@keyframes webSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.15);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.web-trail {
+  position: fixed;
+  width: 3px;
+  height: 15px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent);
+  pointer-events: none;
+  z-index: 94;
+}
+
+/* Power-ups */
+.powerup {
+  position: fixed;
+  width: clamp(35px, 7vw, 45px);
+  height: clamp(35px, 7vw, 45px);
+  z-index: 85;
+  cursor: pointer;
+  animation: float 2s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-15px) rotate(180deg);
+  }
+}
+
+.powerup-icon {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, var(--comic-yellow), #ffed4e);
+  border: 3px solid #000;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(20px, 4vw, 26px);
+  box-shadow: 0 0 25px var(--comic-yellow);
+  animation: powerupGlow 1.5s ease-in-out infinite;
+}
+
+@keyframes powerupGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 25px var(--comic-yellow);
+  }
+  50% {
+    box-shadow: 0 0 40px var(--comic-yellow);
+  }
+}
+
+/* Comic text effects */
+.comic-text {
+  position: fixed;
+  font-family: "Bangers", cursive;
+  font-size: clamp(1.5em, 4vw, 2.5em);
+  color: var(--comic-yellow);
+  text-shadow: 3px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000,
+    -2px 2px 0 #000;
+  z-index: 200;
+  pointer-events: none;
+  animation: popText 1s ease-out forwards;
+}
+
+@keyframes popText {
+  0% {
+    transform: scale(0) rotate(-15deg);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1.4) rotate(5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg) translateY(-50px);
+    opacity: 0;
+  }
+}
+
+/* Game screens - Mobile optimized */
+.game-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  font-family: "Bangers", cursive;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.game-title {
+  font-size: clamp(2.5em, 10vw, 5em);
+  color: var(--spidey-red);
+  text-shadow: clamp(3px, 1vw, 6px) clamp(3px, 1vw, 6px) 0 var(--spidey-blue);
+  margin-bottom: 20px;
+  animation: titleBounce 1.5s ease-in-out infinite;
+  text-align: center;
+}
+
+@keyframes titleBounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-15px) scale(1.05);
+  }
+}
+
+.game-subtitle {
+  font-size: clamp(1.3em, 5vw, 2.2em);
+  color: var(--comic-yellow);
+  margin-bottom: 30px;
+  text-shadow: 2px 2px 0 #000;
+  text-align: center;
+}
+
+.game-button {
+  padding: clamp(12px, 3vw, 20px) clamp(30px, 8vw, 60px);
+  font-size: clamp(1.3em, 4vw, 2em);
+  background: linear-gradient(135deg, var(--spidey-red), #c92a2a);
+  color: #fff;
+  border: 4px solid #000;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: "Bangers", cursive;
+  box-shadow: 0 5px 0 #000, 0 10px 30px rgba(226, 54, 54, 0.6);
+  transition: all 0.1s;
+  margin: 10px;
+  touch-action: manipulation;
+}
+
+.game-button:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #000, 0 5px 20px rgba(226, 54, 54, 0.5);
+}
+
+.instructions-list {
+  margin-top: 20px;
+  text-align: left;
+  color: #fff;
+  font-size: clamp(1em, 3vw, 1.4em);
+  line-height: 1.8;
+  background: rgba(0, 0, 0, 0.6);
+  padding: clamp(15px, 4vw, 30px);
+  border-radius: 12px;
+  border: 3px solid var(--spidey-red);
+  max-width: 600px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.instructions-list li {
+  margin: 10px 0;
+}
+
+.final-score {
+  font-size: clamp(2em, 7vw, 3.5em);
+  color: var(--comic-yellow);
+  margin: 20px 0;
+  text-shadow: 3px 3px 0 #000;
+  text-align: center;
+}
+
+.hidden {
+  display: none;
+}
+
+/* Wave indicator */
+.wave-indicator {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: "Bangers", cursive;
+  font-size: clamp(3em, 12vw, 7em);
+  color: var(--spidey-red);
+  text-shadow: clamp(3px, 1vw, 6px) clamp(3px, 1vw, 6px) 0 #000;
+  z-index: 600;
+  animation: waveAnnounce 2.5s ease-out forwards;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@keyframes waveAnnounce {
+  0% {
+    transform: translate(-50%, -50%) scale(0) rotate(-20deg);
+    opacity: 0;
+  }
+  40% {
+    transform: translate(-50%, -50%) scale(1.3) rotate(5deg);
+    opacity: 1;
+  }
+  80% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+/* Particle effect */
+.particle {
+  position: fixed;
+  width: clamp(5px, 1.5vw, 8px);
+  height: clamp(5px, 1.5vw, 8px);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 150;
+}
+
+/* Web bomb effect - LARGER RANGE */
+.web-bomb {
+  position: fixed;
+  width: clamp(150px, 35vw, 200px);
+  height: clamp(150px, 35vw, 200px);
+  border: 6px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 98;
+  animation: webBombExpand 0.9s ease-out forwards;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.3),
+    transparent 70%
+  );
+}
+
+@keyframes webBombExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(4);
+    opacity: 0;
+  }
+}
+
+/* Mobile specific optimizations */
+@media (max-width: 768px) {
+  body {
+    cursor: default;
+  }
+
+  .target-reticle {
+    width: 60px;
+    height: 60px;
+    border-width: 5px;
+  }
+
+  .hud-item {
+    font-size: clamp(0.8em, 2.5vw, 1em);
+    padding: 6px 10px;
+  }
+
+  .mobile-ability-btn {
+    width: 60px;
+    height: 60px;
+    bottom: 15px;
+    right: 15px;
+    font-size: 1.5em;
+  }
+}
+
+/* Landscape mobile optimization */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud {
+    top: 5px;
+    gap: 5px;
+  }
+
+  .hud-item {
+    padding: 4px 8px;
+    font-size: 0.8em;
+  }
+
+  .buildings {
+    height: 120px;
+  }
+
+  .mobile-ability-btn {
+    width: 50px;
+    height: 50px;
+    bottom: 10px;
+    right: 10px;
+    font-size: 1.3em;
+  }
+}
+
+/* Prevent text selection */
+.game-container,
+.spiderman,
+.enemy,
+.powerup {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
